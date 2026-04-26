@@ -126,7 +126,7 @@ export default function Sidebar() {
                   href={item.href}
                   onClick={() => setOpen(false)}
                   className={`
-                    flex items-center gap-3 px-4 py-2 rounded-xl transition-all duration-300
+                    flex items-center gap-3 px-4 py-2 rounded-xl transition-all duration-300 hover:bg-gray-100 hover:text-red-500
                     ${
                       isActive
                         ? "border border-gray-300  shadow-[0_0_25px_rgba(0,0,0,0.5)]"

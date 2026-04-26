@@ -14,7 +14,9 @@ axiosInstance.interceptors.request.use(
   (config) => {
     // Example: token attach করা (localStorage / cookies)
     const token =
-      typeof window !== "undefined" ? localStorage.getItem("token") : null;
+      typeof window !== "undefined"
+        ? localStorage.getItem("accessToken")
+        : null;
 
     if (token) {
       config.headers.Authorization = `Bearer ${token}`;

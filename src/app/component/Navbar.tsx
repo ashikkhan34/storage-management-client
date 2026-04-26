@@ -1,8 +1,8 @@
 "use client";
 
 import { UserRoundKey } from "lucide-react";
-import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
+import { useRouter } from "next/navigation";
 import useAxios from "../hooks/useAxios";
 
 interface User {
@@ -10,20 +10,16 @@ interface User {
 }
 
 export default function Navbar() {
-  const pathname = usePathname();
   const axios = useAxios();
   const router = useRouter();
 
   const [user, setUser] = useState<User | null>(null);
+  console.log("user data", user);
   const [loading, setLoading] = useState(true);
 
-  // 🔥 fetch logged-in user
   const fetchUser = async () => {
     try {
-      const token =
-        typeof window !== "undefined"
-          ? localStorage.getItem("accessToken")
-          : null;
+      const token = localStorage.getItem("accessToken");
 
       if (!token) {
         setUser(null);
@@ -31,12 +27,7 @@ export default function Navbar() {
         return;
       }
 
-      const res = await axios.get("/log-user/me", {
-        headers: {
-          Authorization: `Bearer ${token}`,
-        },
-      });
-
+      const res = await axios.get("/log-user/me");
       setUser(res.data.data);
     } catch (err) {
       setUser(null);
@@ -46,46 +37,49 @@ export default function Navbar() {
   };
 
   useEffect(() => {
-    // eslint-disable-next-line react-hooks/set-state-in-effect
     fetchUser();
+
+    // 🔥 auto update when login/logout happens
+    const handleStorageChange = () => {
+      fetchUser();
+    };
+
+    window.addEventListener("storage", handleStorageChange);
+
+    return () => {
+      window.removeEventListener("storage", handleStorageChange);
+    };
   }, []);
 
   const handleLogin = () => {
     router.push("/login");
   };
 
-  const getTitle = () => {
-    if (pathname.includes("my-drive")) return "My Drive";
-    if (pathname.includes("file")) return "File";
-    if (pathname.includes("calendar")) return "Calendar";
-    if (pathname.includes("favorite")) return "Favorite";
-    if (pathname.includes("trash")) return "Trash";
-    if (pathname.includes("note")) return "Note";
-
-    return "Dashboard";
+  const handleLogout = () => {
+    localStorage.removeItem("accessToken");
+    setUser(null);
   };
 
   return (
-    <nav className="w-full bg-white text-black p-4 flex justify-between items-center">
-      {/* Title */}
-      <h2 className="text-sm text-blue-500 md:text-lg ml-14 md:ml-0 font-bold">
-        {getTitle()}
-      </h2>
+    <nav className="flex justify-between items-center p-4 bg-white shadow-sm">
+      {/* LEFT */}
+      <h1 className="font-bold text-blue-600">Dashboard</h1>
 
-      {/* Right side */}
-      <div className="mr-4">
+      {/* RIGHT */}
+      <div>
         {loading ? (
-          <p className="text-sm text-gray-500">Loading...</p>
+          <p className="text-gray-400 text-sm">Loading...</p>
         ) : user ? (
-          <div className="flex items-center gap-2 font-semibold text-green-600">
-            👤 {user.name}
+          <div className="flex items-center gap-3">
+            <span className="text-green-600 font-semibold">👤 {user.name}</span>
+
+            <button onClick={handleLogout} className="text-red-500 text-sm">
+              Logout
+            </button>
           </div>
         ) : (
-          <button
-            onClick={handleLogin}
-            className="text-green-600 border-b-4 cursor-pointer"
-          >
-            <UserRoundKey />
+          <button onClick={handleLogin}>
+            <UserRoundKey className="text-green-600" />
           </button>
         )}
       </div>
