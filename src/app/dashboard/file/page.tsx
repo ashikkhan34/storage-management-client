@@ -6,17 +6,48 @@ import Swal from "sweetalert2";
 import { FileText, Plus, Trash2, Pencil } from "lucide-react";
 import useAxios from "@/app/hooks/useAxios";
 
+interface User {
+  id: string;
+  name: string;
+  email?: string;
+}
+
+interface FileItem {
+  id: string;
+  name: string;
+}
+
 export default function Page() {
   const axios = useAxios();
 
-  const [files, setFiles] = useState<any[]>([]);
+  const [files, setFiles] = useState<FileItem[]>([]);
   const [name, setName] = useState("");
   const [editId, setEditId] = useState<string | null>(null);
+  const [user, setUser] = useState<User | null>(null);
 
-  // ---------------- FETCH ----------------
+  // ---------------- GET USER FROM LOCALSTORAGE ----------------
+  useEffect(() => {
+    try {
+      const userData = localStorage.getItem("user");
+
+      if (userData) {
+        const parsedUser: User = JSON.parse(userData);
+        setUser(parsedUser);
+      }
+    } catch (error) {
+      console.error("User Parse Error:", error);
+      setUser(null);
+    }
+  }, []);
+
+  // ---------------- FETCH FILES ----------------
   const fetchFiles = async () => {
-    const res = await axios.get("/file");
-    setFiles(res.data.data);
+    try {
+      const res = await axios.get("/file");
+      setFiles(res.data.data);
+    } catch (error) {
+      console.error(error);
+    }
   };
 
   useEffect(() => {
@@ -25,10 +56,28 @@ export default function Page() {
 
   // ---------------- CREATE ----------------
   const handleCreate = async () => {
-    if (!name) return;
+    if (!name) {
+      Swal.fire({
+        icon: "warning",
+        title: "Enter file name",
+      });
+      return;
+    }
+
+    if (!user?.id) {
+      Swal.fire({
+        icon: "error",
+        title: "User not found",
+        text: "Please login again",
+      });
+      return;
+    }
 
     try {
-      await axios.post("/file/create-file", { name });
+      await axios.post("/file/create-file", {
+        name,
+        userId: user.id,
+      });
 
       Swal.fire({
         icon: "success",
@@ -47,6 +96,9 @@ export default function Page() {
         text: "File not created",
       });
     }
+    console.log("name:", name);
+    console.log("user:", user);
+    console.log("userId:", user?.id);
   };
 
   // ---------------- DELETE ----------------
@@ -73,17 +125,16 @@ export default function Page() {
   };
 
   // ---------------- EDIT ----------------
-  const handleEdit = (file: any) => {
+  const handleEdit = (file: FileItem) => {
     setEditId(file.id);
     setName(file.name);
   };
 
   // ---------------- UPDATE ----------------
-  const handleUpdate = async () => {
-    if (!editId) return;
-
+  const handleUpdate = async (editId: string) => {
     try {
-      await axios.patch(`/file/${editId}`, { name });
+      if (!editId) return;
+      await axios.put(`/file/${editId}`, { name });
 
       Swal.fire({
         icon: "success",
@@ -108,7 +159,7 @@ export default function Page() {
     <div className="min-h-screen bg-gradient-to-br from-slate-50 to-indigo-50 p-8">
       <div className="max-w-4xl mx-auto space-y-6">
         {/* HEADER */}
-        <div className="flex justify-between items-center">
+        <div className="flex justify-between items-center flex-wrap gap-3">
           <h1 className="text-3xl font-bold">My Files</h1>
 
           <div className="flex gap-2">
@@ -121,7 +172,7 @@ export default function Page() {
 
             {editId ? (
               <button
-                onClick={handleUpdate}
+                onClick={() => handleUpdate(editId)}
                 className="px-4 py-2 bg-indigo-600 text-white rounded-xl"
               >
                 Update
@@ -131,41 +182,53 @@ export default function Page() {
                 onClick={handleCreate}
                 className="px-4 py-2 bg-black text-white rounded-xl flex items-center gap-1"
               >
-                <Plus size={16} /> Add
+                <Plus size={16} />
+                Add
               </button>
             )}
           </div>
         </div>
 
+        {/* USER INFO */}
+        {user && (
+          <div className="text-sm text-gray-600">
+            Logged in as: <span className="font-semibold">{user.name}</span>
+          </div>
+        )}
+
         {/* LIST */}
-        <div className="bg-white rounded-2xl p-5 space-y-3">
-          {files.map((file) => (
-            <div
-              key={file.id}
-              className="flex justify-between items-center border-b pb-3"
-            >
-              <div className="flex items-center gap-2">
-                <FileText />
-                <span>{file.name}</span>
-              </div>
+        <div className="bg-white rounded-2xl p-5 space-y-3 shadow">
+          {files.length === 0 ? (
+            <p className="text-gray-400 text-center">No files found</p>
+          ) : (
+            files.map((file) => (
+              <div
+                key={file.id}
+                className="flex justify-between items-center border-b pb-3"
+              >
+                <div className="flex items-center gap-2">
+                  <FileText size={18} />
+                  <span>{file.name}</span>
+                </div>
 
-              <div className="flex gap-2">
-                <button
-                  onClick={() => handleEdit(file)}
-                  className="p-2 hover:bg-gray-100 rounded"
-                >
-                  <Pencil size={16} />
-                </button>
+                <div className="flex gap-2">
+                  <button
+                    onClick={() => handleEdit(file)}
+                    className="p-2 hover:bg-gray-100 rounded"
+                  >
+                    <Pencil size={16} />
+                  </button>
 
-                <button
-                  onClick={() => handleDelete(file.id)}
-                  className="p-2 hover:bg-red-100 text-red-500 rounded"
-                >
-                  <Trash2 size={16} />
-                </button>
+                  <button
+                    onClick={() => handleDelete(file.id)}
+                    className="p-2 hover:bg-red-100 text-red-500 rounded"
+                  >
+                    <Trash2 size={16} />
+                  </button>
+                </div>
               </div>
-            </div>
-          ))}
+            ))
+          )}
         </div>
       </div>
     </div>
